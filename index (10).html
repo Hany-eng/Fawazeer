@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فوازير الكريسماس</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#0f3b2e;color:#fff8e8;font:800 18px/1.6 Cairo,Tahoma,sans-serif;text-align:center}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font:400 44px Lalezar,Cairo,sans-serif;color:#ffd35a;margin:4px 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px;background:#fff8e8;color:#16233f}
+button:focus-visible{outline:3px solid #ffd35a}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+#grid button{font:400 40px Lalezar,sans-serif;background:#c62f3b;color:#fff;border-radius:50%;aspect-ratio:1;box-shadow:inset 0 0 0 4px #ffd35a}
+#grid button.done{background:#46594f;opacity:.55}
+#time{font:400 46px Lalezar,sans-serif;color:#ffd35a}
+#pic{font-size:44px;direction:ltr;line-height:1.5}
+#opts{display:grid;gap:10px;margin:14px 0}
+#opts button.no{background:#e3262f;color:#fff;animation:s .4s}
+#opts button.yes{background:#18a84b;color:#fff}
+#msg{min-height:60px}
+@keyframes s{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>🎄 فوازير الكريسماس 🎅</h1>
+<section id="home"><p>اختار رقم فزورتك</p><div id="grid"></div><button id="rand">🎲 رقم عشوائي</button></section>
+<section id="play" hidden>
+<div id="time">2:00</div><button id="go" style="background:#ffd35a;font-size:24px;width:100%">▶️ ابتدي</button><p id="q"></p><div id="pic"></div><div id="opts"></div><p id="msg" aria-live="polite"></p>
+<button id="show">اكشف الإجابة</button> <button id="back">رجوع للأرقام</button>
+</section></main>
+<script>
+// [سؤال, رسمة, [الصح أولاً ...], الشرح]
+const Q=[
+['3 شمعات مولعين، طفيت واحدة ونمت. صحيت الصبح لقيت كام شمعة؟','🕯️ 🕯️ 🕯️',['1','2','3','صفر'],'المولعين ساحوا، وفضلت اللي طفيتها.'],
+['🥦 + 🥦 = 24 و 🫑 + 🫑 = 18<br>يبقى 🥦 − 🫑 = ؟','',['3','6','4','2'],'القرنبيط 12 والفلفل 9.'],
+['قمع آيس كريم طوله 12 سم، و3 أقماع فوق بعض 20 سم. 6 أقماع طولهم كام؟','🍦 🍦 🍦',['32 سم','40 سم','36 سم','28 سم'],'كل قمع زيادة بيضيف 4 سم: 12 + 5×4.'],
+['خزانين نفس الارتفاع وفيهم 1000 لتر ونفس الحنفية. X واسع من فوق وضيق من تحت، و Y العكس. مين يفضى الأول؟','<svg viewBox="0 0 200 80" width="220"><path d="M110 10h70l-18 60h-34z M38 10h34l18 60H20z" fill="#5cc8ff"/><text x="145" y="45" font-size="20">X</text><text x="55" y="45" font-size="20">Y</text></svg>',['X','Y','الاتنين سوا'],'X الميه فيه بتفضل عالية أكتر، فالضغط على الحنفية أكبر.'],
+['الزيت في الطاسة ولع! مين اتصرف صح؟','🍳🔥',['اللي غطّاها بالغطا','اللي رمى ميه','اللي نفخ فيها','اللي ضربها بالمقشة'],'الغطا بيمنع الهوا. وعمرك ما ترمي ميه على زيت، ونادي حد كبير.'],
+['قول لون الكلمة مش الكلمة نفسها','<span style="color:#4da3ff">أحمر</span> <span style="color:#ff5964">أخضر</span> <span style="color:#ffd93d">أزرق</span>',['أزرق، أحمر، أصفر','أحمر، أخضر، أزرق','أزرق، أخضر، أصفر','أصفر، أحمر، أزرق'],'بص على اللون بس (بالترتيب من اليمين).'],
+['4 بيعدوا كوبري بالليل بكشاف واحد، واتنين بس كل مرة بسرعة الأبطأ: 1 و2 و5 و10 دقايق. أقل وقت كام؟','🌉🔦',['17 دقيقة','19 دقيقة','18 دقيقة','21 دقيقة'],'(1،2) ثم 1 يرجع، (5،10) ثم 2 يرجع، (1،2): 2+1+10+2+2.'],
+['إيه الحاجة اللي كل ما تاخد منها تكبر؟','❓',['الحفرة','الشنطة','الشجرة','البالونة'],'كل ما تشيل تراب الحفرة تكبر.'],
+['أبو مينا عنده 3 ولاد: الأول مارك، والتاني يوسف، والتالت اسمه إيه؟','👨‍👦‍👦',['مينا','بيتر','كيرلس','مش معروف'],'ما هو أبو مينا!'],
+['في سباق الجري عدّيت التاني، بقيت الكام؟','🏃',['التاني','الأول','التالت','الأخير'],'أخدت مكانه هو.'],
+['كام شهر في السنة فيه 28 يوم؟','📅',['12','1','2','6'],'كل الشهور فيها 28 يوم على الأقل.'],
+['5 قطط بتصطاد 5 فيران في 5 دقايق. 100 قطة تصطاد 100 فار في كام دقيقة؟','🐈 🐁',['5','100','20','1'],'كل قطة بتاخد 5 دقايق للفار.'],
+['كورة ومضرب بـ11 جنيه، والمضرب أغلى من الكورة بـ10. الكورة بكام؟','🏏 ⚾',['نص جنيه','جنيه','جنيه ونص','10 قروش'],'المضرب 10.5 والكورة 0.5.'],
+['المجوس قدموا للطفل يسوع هدايا إيه؟','⭐🐫🐫🐫',['ذهب ولبان ومر','ذهب وفضة ولؤلؤ','لبان وعسل وتمر','ذهب وحرير وعطر'],'إنجيل متى 2: 11.'],
+['ليه أسنان ومابيعضش، إيه هو؟','🦷🤔',['المشط','الشاكوش','الشوكة','المقص'],'المشط بيسرّح بس.'],
+['ورد النيل في بركة بيتضاعف كل يوم، وبيغطيها كلها في 30 يوم. يغطي نصها في كام يوم؟','🪷💧',['29','15','20','28'],'لو يوم 29 نصها، تاني يوم يتضاعف ويغطيها كلها.'],
+['3 صناديق: تفاح، برتقال، مخلوط. كل اللافتات غلط! تسحب فاكهة واحدة من أنهي صندوق علشان تعرفهم كلهم؟','📦📦📦',['اللي مكتوب عليه مخلوط','اللي مكتوب عليه تفاح','اللي مكتوب عليه برتقال','لازم من صندوقين'],'اللي مكتوب عليه مخلوط أكيد نوع واحد، ومنه تعرف الباقي.'],
+['قوقعة بتطلع حيطة 10 متر: بالنهار تطلع 3 وبالليل تنزل 2. توصل فوق في اليوم الكام؟','🐌🧱',['8','10','7','9'],'بعد 7 أيام تبقى على 7 متر، وفي اليوم التامن تطلع 3 وتوصل.'],
+['8 كور شبه بعض وواحدة بس أتقل. بميزان كفتين، أقل عدد وزنات يضمن تعرفها؟','⚖️',['2','3','4','1'],'وزّن 3 قصاد 3، وبعدين واحدة قصاد واحدة من المجموعة المشكوك فيها.'],
+['5 أصحاب، كل واحد سلّم على الباقيين مرة واحدة. كام سلام حصل؟','🤝',['10','20','25','5'],'4 + 3 + 2 + 1 = 10.'],
+['كمّل: 2 ، 6 ، 12 ، 20 ، 30 ، ؟','🔢',['42','40','36','44'],'الفرق بيزيد: 4، 6، 8، 10، وبعدها 12.']];
+const $=id=>document.getElementById(id);let cur,t,end,over;const used=new Set();
+let ac,last;
+function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.3;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+let on=false;
+const N=['','واحد','اتنين','تلاتة','أربعة','خمسة','ستة','سبعة','تمانية','تسعة','عشرة'];
+function say(x){const S=window.speechSynthesis,vs=S?S.getVoices():[],v=vs.find(v=>v.lang.startsWith('ar'));if(!S||(vs.length&&!v))return beep(880,.3);S.cancel();const u=new SpeechSynthesisUtterance(x);u.lang=v?v.lang:'ar-EG';if(v)u.voice=v;S.speak(u)}
+function hush(){if(window.speechSynthesis)speechSynthesis.cancel()}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+function home(){hush();clearInterval(t);$('play').hidden=true;$('home').hidden=false;
+$('grid').innerHTML='';Q.forEach((_,i)=>{const b=document.createElement('button');b.textContent=i+1;if(used.has(i))b.className='done';b.onclick=()=>open_(i);$('grid').append(b)})}
+function open_(i){cur=i;over=false;used.add(i);const[q,p,a]=Q[i];$('home').hidden=true;$('play').hidden=false;$('q').innerHTML=q;$('pic').innerHTML=p;$('pic').dir=i==5?'rtl':'ltr';$('msg').textContent='';hush();
+$('opts').innerHTML='';a.map((x,k)=>[x,k]).sort(()=>Math.random()-.5).forEach(([x,k])=>{const b=document.createElement('button');b.textContent=x;b.dataset.k=k;b.onclick=()=>pick(b);$('opts').append(b)});
+on=false;clearInterval(t);hush();$('time').textContent='2:00';$('go').hidden=false}
+function start(){if(on||over)return;on=true;$('go').hidden=true;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+last=120;end=Date.now()+120000;say('ابتدى الوقت');t=setInterval(tick,250)}
+$('go').onclick=start;
+function tick(){const s=Math.max(0,Math.ceil((end-Date.now())/1000));$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s!==last&&!over){last=s;if(!s)say('الوقت خلص');else if(s===60)say('نص الوقت');else if(s===45)say('فاضل خمسة وأربعين ثانية');else if(s<=10)say(N[s])}if(!s&&!over)reveal('⏰ الوقت خلص! ')}
+function reveal(m){if(m[0]!=='⏰')hush();$('go').hidden=true;over=true;clearInterval(t);$('opts').querySelector('[data-k="0"]').className='yes';$('msg').textContent=m+Q[cur][3]}
+function pick(b){if(over)return;if(!on){$('msg').textContent='دوس ▶️ ابتدي الأول';return}hush();if(b.dataset.k==='0')return reveal('🎉 برافو يا بطل! ');over=true;clearInterval(t);b.className='no';const f=['😂 يا راجل! ركّز معانا','🙈 قربت... بس من بعيد','🎅 بابا نويل بيضحك عليك','🤭 الهدية كانت هتطير!'];$('msg').textContent=f[Math.random()*4|0];const c=cur;setTimeout(()=>{if(cur===c&&over&&!$('play').hidden)reveal('الإجابة الصح بالأخضر: ')},1800)}
+$('show').onclick=()=>{if(!over)reveal('💡 ')};$('back').onclick=home;
+$('rand').onclick=()=>{let r=Q.map((_,i)=>i).filter(i=>!used.has(i));if(!r.length){used.clear();return home()}open_(r[Math.random()*r.length|0])};
+home();
+</script></body></html>
